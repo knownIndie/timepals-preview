@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow,noarchive" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Try the alarm app</title>
+<style>
+:root{color-scheme:only light}*{box-sizing:border-box}body{margin:0;background:#d3dae8;color:#1b1c3a;font:16px/1.45 Figtree,system-ui,sans-serif}
+main{display:grid;grid-template-columns:auto minmax(320px,620px);gap:44px;justify-content:center;padding:22px;align-items:start}
+.phone{position:sticky;top:22px;width:410px;height:min(864px,calc(100vh - 44px));border:10px solid #1b1c3a;border-radius:44px;overflow:hidden;background:#eef1ec}iframe{width:100%;height:100%;border:0;display:block}
+h1{font-size:28px;line-height:1.15;margin:8px 0 4px}h2{font-size:17px;margin:0 0 8px}h2 i{font-style:normal;color:#1f43d0;margin-right:5px}p{margin:0 0 10px}
+section{padding:15px 0;border-top:2px solid #1b1c3a33}.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 15px;border:0;border-radius:5px;background:#eef1ec;color:#1b1c3a;cursor:pointer}button.on{background:#244ceb;color:#fff}button.go{background:#ff6a2b}button:focus-visible{outline:3px solid #ff6a2b;outline-offset:2px}
+input{width:100%;accent-color:#ff6a2b;min-height:36px}#said{align-self:center}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.phone{position:static;width:100%;max-width:410px;height:780px;margin:auto}}
+</style></head><body><main>
+<div class="phone"><iframe id="app" data-preview-src="/timepals-preview/" title="The alarm app"></iframe></div>
+<div><h1>The real app, for you to choose in</h1><p><strong>Public demo if deployed: sample data only. Do not enter private calendar or health information.</strong></p><p>Every choice changes the phone at once. This is the author’s actual app source, rebuilt separately. All alarms, calendar and app-use entries are samples. Explicit test alarms and timers have a silent in-browser simulation. No real alarm scheduling, payments or ad network.</p>
+<div id="all"></div>
+<section><div class="row"><button class="go" id="copy">Copy my choices</button><span id="said" role="status"></span></div></section></div>
+</main><script>
+const app=document.getElementById('app'),send=m=>app.contentWindow.postMessage(m,location.origin);
+const G=[
+['','Page',null,[['/','Alarms'],['/day','My day'],['/timer','Timer'],['/settings','Settings'],['/themes','Theme'],['/history','History'],['/plus','Free / Pro'],['/studio','Adaptive Day / Studio'],['/morning','Morning'],['/evening','Evening'],['/chime','Chime settings'],['/log','Ring log']],'go'],
+['Pro','Product preview','previewTier',[['free','Free'],['pro','Pro (no charge)']],'/plus'],
+['6','Theme','theme',[['over','6A Overprint'],['popup','6B Pop-up']]],
+['6','Light or dark','night',[['sun','With the sun'],['day','Light'],['night','Dark']]],
+['1','Clock','clock',[['sand','1D Sand'],['bars','1A Strips'],['dots','1B Dots'],['paper','1C Paper']],'/'],
+['11','Where the sun is','sky',[['arch','11A Over the time'],['line','11B Along a line'],['behind','11C Behind (before)'],['strips','11D Day in strips'],['slices','11E Sliced sun'],['fence','11F Behind a fence'],['water','11G On the water'],['rays','11H Rays'],['print','11I Printed over the time']],'/'],
+['1','Minutes fill up (not on sand)','seconds',[['fill','Yes'],['off','No']],'/'],
+['2','Alarm squares','tiles',[['same','2A Same size'],['big','2B Next alarm big']],'/'],
+['12','Hourly chime','chimeAt',[['pill','12A Pill at the bottom'],['tabs','12B Tabs under the clock']],'/'],
+['4','Planned, what you did, and phone','didAs',[['bar','4A Thin bars'],['blocks','4D Blocks'],['fill','4E On the plan']],'/day'],
+['4','Pattern for what you did','samePattern',[['stripes','Stripes'],['solid','Solid'],['thin','Thin lines'],['cross','Net'],['checks','Checks'],['waves','Waves'],['zigzag','Zigzag'],['bricks','Bricks']],'/day'],
+['4','Pattern for the phone','didPattern',[['stripes','Stripes'],['solid','Solid'],['thin','Thin lines'],['cross','Net'],['checks','Checks'],['waves','Waves'],['zigzag','Zigzag'],['bricks','Bricks']],'/day'],
+['4','When a plan ends off the hour','endTimes',[[true,'Show the time'],[false,'Hide it']],'/day'],
+['4','Month: weeks shown','monthWeeks',[['all','All'],['from','From this week'],['this','Only this week']],'/day'],
+['4','The week as','weekAs',[['squares','4F Squares and dates'],['hours','4G Hours (before)']],'/day'],
+['7','Settings','settingsAs',[['squares','7A Squares'],['list','7B List']],'/settings']];
+let S={};const all=document.getElementById('all');
+G.forEach(([n,t,key,opts,page],g)=>{const s=document.createElement('section');s.innerHTML=`<h2>${n?`<i>${n}</i>`:''}${t}</h2><div class="row">${opts.map(([v,l])=>`<button data-g="${g}" data-v="${v}">${l}</button>`).join('')}</div>`;if(key==='clock')s.innerHTML+='<div class="row" style="margin-top:8px"><button id="next">Play the minute change</button><button id="now">Back to now</button></div><label>Time of day: <b id="when">now</b><input id="tod" type="range" min="0" max="1439"></label>';if(key==='didAs')s.innerHTML+='<p style="margin:10px 0 0">To choose the colours, tap the colour key above the hours in My day.</p>';all.append(s)});
+const show=()=>document.querySelectorAll('[data-g]').forEach(b=>{const k=G[b.dataset.g][2];if(k){const on=String(S[k])===b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}});
+let minute=null,skip=0;const trial=()=>send({trial:{minute,skip}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='next'){send({go:'/'});skip++;trial();return}if(b.id==='now'){minute=null;skip=0;when.textContent='now';trial();return}
+if(b.id==='copy'){const text='My choices:\n'+G.filter(g=>g[2]).map(g=>`- ${g[1]}: ${(g[3].find(o=>o[0]===S[g[2]])||[0,'?'])[1]}`).join('\n')+`\n- Colours: ${JSON.stringify(S.didColours||{})}`;navigator.clipboard.writeText(text).then(()=>said.textContent='Copied',()=>said.textContent=text);return}
+if(!b.dataset.g)return;const [,,key,,page]=G[b.dataset.g];if(!key){send({go:b.dataset.v});return}const v=G[b.dataset.g][3].find(o=>String(o[0])===b.dataset.v)[0];S[key]=v;const set={[key]:v};if(key==='monthWeeks')set.dayLayout='month';if(key==='weekAs')set.dayLayout='week';if(key==='theme')Object.assign(set,{themeADay:false,mix:{}});send({set});if(page)send({go:page});show()});
+document.getElementById('tod').oninput=e=>{minute=+e.target.value;skip=0;when.textContent=new Date(2026,0,1,0,minute).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});send({go:'/'});trial()};
+addEventListener('message',e=>{if(e.origin===location.origin&&e.source===app.contentWindow&&e.data&&(e.data.ready||e.data.settings)){S={...S,...e.data.settings};show()}});
+</script><script src="/timepals-preview/pages-bootstrap.js" defer></script>
+</body></html>
